@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal QR Code Generator</title>
+    
+    <!-- นำเข้า Tailwind CSS สำหรับการตกแต่งหน้าเว็บให้สวยงาม -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- นำเข้าฟอนต์ภาษาไทย Prompt จาก Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- นำเข้า QRCode.js สำหรับสร้าง QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f3f4f6; /* สีพื้นหลังอ่อนๆสบายตา */
+        }
+        
+        /* ซ่อน element ที่ยังไม่จำเป็นต้องแสดงในตอนแรก */
+        .hidden-custom {
+            display: none !important;
+        }
+
+        /* ตกแต่งส่วนที่แสดง QR Code ให้ดูมีมิติ */
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8 transition-all duration-300">
+        
+        <!-- ส่วนหัวของแอป -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 mb-4">
+                <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-semibold text-gray-800">สร้าง QR Code ฟรี</h1>
+            <p class="text-gray-500 mt-2 text-sm">ปลอดภัย ไม่มีโฆษณา ลิงก์ตรง 100%</p>
+        </div>
+
+        <div class="space-y-4">
+            <!-- ช่องกรอกลิงก์ -->
+            <div>
+                <label for="linkInput" class="block text-sm font-medium text-gray-700 mb-1">วางลิงก์ (URL) ของคุณที่นี่</label>
+                <input type="url" id="linkInput" 
+                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+                    placeholder="เช่น https://www.example.com"
+                    onkeypress="handleKeyPress(event)">
+            </div>
+            
+            <!-- ข้อความแจ้งเตือนเมื่อเกิดข้อผิดพลาด -->
+            <div id="errorMessage" class="hidden-custom text-red-500 text-sm mt-1 bg-red-50 p-3 rounded-lg border border-red-100">
+                กรุณากรอกลิงก์หรือข้อความก่อนสร้าง QR Code ครับ
+            </div>
+
+            <!-- ปุ่มสร้าง QR Code -->
+            <button onclick="generateQR()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                สร้าง QR Code
+            </button>
+        </div>
+
+        <div id="resultContainer" class="hidden-custom mt-8 text-center border-t border-gray-100 pt-8">
+            <h2 class="text-lg font-medium text-gray-700 mb-4">ผลลัพธ์ของคุณ</h2>
+            
+            <!-- พื้นที่แสดงรูป QR Code -->
+            <div id="qrcode" class="flex justify-center mb-6"></div>
+            
+            <!-- ปุ่มดาวน์โหลดรูป -->
+            <button onclick="downloadQR()" 
+                class="inline-flex items-center justify-center w-full bg-green-500 hover:bg-green-600 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                ดาวน์โหลดรูปภาพ
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // ฟังก์ชันเมื่อกดปุ่ม Enter ในช่องกรอกข้อมูลให้ทำงานเหมือนกดปุ่มสร้าง
+        function handleKeyPress(event) {
+            if (event.key === "Enter") {
+                generateQR();
+            }
+        }
+
+        // ฟังก์ชันหลักสำหรับสร้าง QR Code
+        function generateQR() {
+            const inputElement = document.getElementById("linkInput");
+            const qrcodeElement = document.getElementById("qrcode");
+            const resultContainer = document.getElementById("resultContainer");
+            const errorMessage = document.getElementById("errorMessage");
+            
+            const linkText = inputElement.value.trim();
+
+            // ตรวจสอบว่ามีข้อมูลหรือไม่
+            if (!linkText) {
+                // ถ้าไม่มีข้อมูล ให้แสดงข้อความแจ้งเตือน และซ่อนผลลัพธ์
+                errorMessage.classList.remove("hidden-custom");
+                resultContainer.classList.add("hidden-custom");
+                inputElement.focus();
+                return;
+            }
+
+            // ถ้ามีข้อมูล ซ่อนข้อความแจ้งเตือน
+            errorMessage.classList.add("hidden-custom");
+
+            // ล้าง QR Code รูปเก่าออกก่อน (ถ้ามี)
+            qrcodeElement.innerHTML = "";
+            
+            // แสดงกล่องผลลัพธ์
+            resultContainer.classList.remove("hidden-custom");
+
+            // สร้าง QR Code ใหม่โดยใช้ QRCode.js
+            try {
+                new QRCode(qrcodeElement, {
+                    text: linkText,
+                    width: 220, // ความกว้าง
+                    height: 220, // ความสูง
+                    colorDark : "#0f172a", // สีของ QR Code (สีเทาเข้มเกือบดำ)
+                    colorLight : "#ffffff", // สีพื้นหลัง
+                    correctLevel : QRCode.CorrectLevel.H // ระดับการแก้ไขข้อผิดพลาด (H = สูงสุด สแกนง่าย)
+                });
+            } catch (error) {
+                console.error("Error generating QR Code:", error);
+                errorMessage.textContent = "เกิดข้อผิดพลาดในการสร้าง QR Code โปรดลองอีกครั้ง";
+                errorMessage.classList.remove("hidden-custom");
+            }
+        }
+
+        // ฟังก์ชันสำหรับดาวน์โหลดรูป QR Code
+        function downloadQR() {
+            const qrcodeElement = document.getElementById("qrcode");
+            // QRCode.js อาจจะสร้างเป็น <img> หรือ <canvas> ขึ้นอยู่กับเบราว์เซอร์
+            const img = qrcodeElement.querySelector("img");
+            const canvas = qrcodeElement.querySelector("canvas");
+            
+            let imageUrl = "";
+
+            // พยายามดึง URL ของรูปภาพมา
+            if (img && img.src && img.src.startsWith("data:image")) {
+                imageUrl = img.src;
+            } else if (canvas) {
+                imageUrl = canvas.toDataURL("image/png");
+            }
+
+            // ถ้าดึง URL ได้ ให้ทำการดาวน์โหลด
+            if (imageUrl) {
+                const downloadLink = document.createElement("a");
+                downloadLink.href = imageUrl;
+                // ตั้งชื่อไฟล์ที่จะดาวน์โหลด
+                downloadLink.download = "my-qrcode-" + Math.floor(Date.now() / 1000) + ".png"; 
+                
+                // จำลองการคลิกเพื่อดาวน์โหลด
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+            } else {
+                // กรณีดึงภาพไม่ได้ (ควรสร้าง custom alert หรือ UI แจ้งเตือนในระบบจริง)
+                const errorMessage = document.getElementById("errorMessage");
+                errorMessage.textContent = "ไม่สามารถดาวน์โหลดรูปได้ โปรดใช้วิธีคลิกขวาที่รูปแล้วเลือก 'Save image as...'";
+                errorMessage.classList.remove("hidden-custom");
+                
+                // ซ่อนแจ้งเตือนหลังจาก 3 วินาที
+                setTimeout(() => {
+                    errorMessage.classList.add("hidden-custom");
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
